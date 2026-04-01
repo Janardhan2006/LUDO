@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ludo Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --red:#e74c3c;--blue:#2980b9;--green:#27ae60;--yellow:#f39c12;
+  --bg:#1a1a2e;--bg2:#16213e;--card:#1e2a45;--text:#eaf0fb;--muted:#8899bb;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;}
+.screen{display:none;width:100vw;height:100vh;align-items:center;justify-content:center;}
+.screen.active{display:flex;}
+
+/* MENU */
+#screen-menu{flex-direction:column;background:radial-gradient(ellipse at 35% 45%,#0f3460,#1a1a2e);}
+.menu-content{display:flex;flex-direction:column;align-items:center;gap:20px;}
+.logo{font-family:'Fredoka One',cursive;font-size:76px;letter-spacing:8px;line-height:1;}
+.logo-l{color:var(--red);}.logo-u{color:var(--blue);}.logo-d{color:var(--green);}.logo-o{color:var(--yellow);}
+.tagline{color:var(--muted);font-size:12px;letter-spacing:4px;text-transform:uppercase;font-weight:700;margin-top:-8px;}
+.cat-tabs{display:flex;gap:8px;margin-top:4px;}
+.cat-tab{padding:8px 22px;border-radius:50px;border:2px solid transparent;background:var(--card);color:var(--muted);font-family:'Nunito',sans-serif;font-weight:800;font-size:13px;cursor:pointer;transition:all .2s;letter-spacing:1px;}
+.cat-tab:hover{color:var(--text);border-color:rgba(255,255,255,.15);}
+.cat-tab.active{border-color:var(--yellow);color:var(--yellow);background:#1e2a45;}
+.sub-panel{display:none;flex-direction:column;align-items:center;gap:14px;width:100%;}
+.sub-panel.visible{display:flex;}
+.mode-cards{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;max-width:660px;}
+.mode-card{background:var(--card);border:2px solid transparent;border-radius:16px;padding:20px 24px;text-align:center;cursor:pointer;transition:all .2s;min-width:130px;flex:1;max-width:180px;}
+.mode-card:hover{border-color:#4a90d9;transform:translateY(-3px);}
+.mode-card.selected{border-color:var(--yellow);box-shadow:0 0 22px rgba(243,156,18,.28);}
+.mode-icon{font-size:28px;margin-bottom:8px;}
+.mode-title{font-size:14px;font-weight:800;margin-bottom:3px;}
+.mode-desc{font-size:11px;color:var(--muted);}
+.section-label{color:var(--muted);font-size:11px;letter-spacing:3px;text-transform:uppercase;font-weight:700;}
+.start-btn{padding:13px 44px;border-radius:50px;border:none;background:linear-gradient(135deg,var(--yellow),#e67e22);color:#1a1a2e;font-family:'Fredoka One',cursive;font-size:17px;cursor:pointer;letter-spacing:2px;transition:all .2s;box-shadow:0 6px 20px rgba(243,156,18,.35);}
+.start-btn:hover:not(:disabled){transform:translateY(-2px) scale(1.04);}
+.start-btn:disabled{opacity:.35;cursor:not-allowed;}
+
+/* GAME */
+#screen-game{flex-direction:column;background:var(--bg2);}
+.game-layout{display:flex;align-items:center;justify-content:center;gap:12px;flex:1;padding:8px;}
+canvas{display:block;border-radius:12px;box-shadow:0 0 60px rgba(0,0,0,.5);}
+.sidebar{display:flex;flex-direction:column;gap:8px;min-width:115px;}
+.player-panel{background:var(--card);border-radius:12px;padding:10px;border:2px solid transparent;transition:all .3s;}
+.player-panel.active-panel{border-color:var(--yellow);box-shadow:0 0 14px rgba(243,156,18,.3);}
+.player-panel.off{opacity:.35;}
+.pcolor{width:100%;height:5px;border-radius:3px;margin-bottom:6px;}
+.pcolor.red{background:var(--red);}.pcolor.blue{background:var(--blue);}.pcolor.green{background:var(--green);}.pcolor.yellow{background:var(--yellow);}
+.pname{font-weight:800;font-size:12px;}
+.ptag{font-size:9px;font-weight:700;background:#0f1a2e;border-radius:4px;padding:1px 5px;color:var(--muted);margin-left:4px;text-transform:uppercase;}
+.ptokens{font-size:11px;color:var(--muted);margin-top:3px;}
+.bottom-hud{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 12px;background:var(--bg);border-top:1px solid rgba(255,255,255,.07);gap:10px;}
+.hud-btn{padding:7px 14px;border-radius:8px;border:1px solid var(--muted);background:transparent;color:var(--muted);font-family:'Nunito',sans-serif;font-weight:700;font-size:12px;cursor:pointer;transition:all .18s;}
+.hud-btn:hover{color:var(--text);border-color:var(--text);}
+.turn-info{font-family:'Fredoka One',cursive;font-size:20px;}
+.dice-area{display:flex;align-items:center;gap:10px;}
+.dice{font-size:34px;min-width:40px;text-align:center;}
+@keyframes shake{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-15deg) scale(1.2)}40%{transform:rotate(15deg) scale(1.2)}60%{transform:rotate(-10deg) scale(1.1)}80%{transform:rotate(10deg) scale(1.1)}}
+.dice.rolling{animation:shake .5s ease;}
+.roll-btn{padding:9px 24px;border-radius:50px;border:none;background:linear-gradient(135deg,#2980b9,#1a5276);color:#fff;font-family:'Fredoka One',cursive;font-size:15px;cursor:pointer;letter-spacing:1px;transition:all .18s;box-shadow:0 4px 12px rgba(41,128,185,.4);}
+.roll-btn:hover:not(:disabled){transform:translateY(-2px);}
+.roll-btn:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+.msg-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(4px);}
+.msg-overlay.hidden{display:none;}
+.msg-box{background:var(--card);border-radius:20px;padding:32px 44px;text-align:center;border:2px solid rgba(255,255,255,.1);box-shadow:0 20px 60px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:16px;max-width:380px;}
+#msg-text{font-family:'Fredoka One',cursive;font-size:22px;line-height:1.4;}
+</style>
+</head>
+<body>
+
+<!-- MENU -->
+<div id="screen-menu" class="screen active">
+  <div class="menu-content">
+    <div class="logo"><span class="logo-l">L</span><span class="logo-u">U</span><span class="logo-d">D</span><span class="logo-o">O</span></div>
+    <p class="tagline">Roll · Move · Conquer</p>
+
+    <div class="cat-tabs">
+      <button class="cat-tab active" data-cat="ai">🤖 vs AI</button>
+      <button class="cat-tab" data-cat="local">👥 Local</button>
+    </div>
+
+    <!-- vs AI sub-panel -->
+    <div class="sub-panel visible" id="panel-ai">
+      <p class="section-label">Choose your battle</p>
+      <div class="mode-cards">
+        <div class="mode-card" data-mode="ai" data-humans="1" data-total="2">
+          <div class="mode-icon">🧑‍💻🤖</div>
+          <div class="mode-title">1 vs 1</div>
+          <div class="mode-desc">You vs 1 AI</div>
+        </div>
+        <div class="mode-card" data-mode="ai" data-humans="1" data-total="3">
+          <div class="mode-icon">🧑‍💻🤖🤖</div>
+          <div class="mode-title">1 vs 2</div>
+          <div class="mode-desc">You vs 2 AIs</div>
+        </div>
+        <div class="mode-card" data-mode="ai" data-humans="1" data-total="4">
+          <div class="mode-icon">🧑‍💻🤖🤖🤖</div>
+          <div class="mode-title">1 vs 3</div>
+          <div class="mode-desc">You vs 3 AIs</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Local sub-panel -->
+    <div class="sub-panel" id="panel-local">
+      <p class="section-label">Number of players</p>
+      <div class="mode-cards">
+        <div class="mode-card" data-mode="local" data-humans="2" data-total="2">
+          <div class="mode-icon">👥</div>
+          <div class="mode-title">2 Players</div>
+          <div class="mode-desc">Red vs Blue</div>
+        </div>
+        <div class="mode-card" data-mode="local" data-humans="3" data-total="3">
+          <div class="mode-icon">👥👤</div>
+          <div class="mode-title">3 Players</div>
+          <div class="mode-desc">Red, Blue, Green</div>
+        </div>
+        <div class="mode-card" data-mode="local" data-humans="4" data-total="4">
+          <div class="mode-icon">👥👥</div>
+          <div class="mode-title">4 Players</div>
+          <div class="mode-desc">All four colors</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="start-btn" id="btn-start" disabled>▶ Start Game</button>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="screen-game" class="screen">
+  <div class="game-layout">
+    <div class="sidebar">
+      <div class="player-panel" id="panel-0"><div class="pcolor red"></div><div><span class="pname">Red</span><span class="ptag" id="tag-0"></span></div><div class="ptokens" id="pt-0"></div></div>
+      <div class="player-panel" id="panel-2"><div class="pcolor yellow"></div><div><span class="pname">Yellow</span><span class="ptag" id="tag-2"></span></div><div class="ptokens" id="pt-2"></div></div>
+    </div>
+    <canvas id="board" width="520" height="520"></canvas>
+    <div class="sidebar">
+      <div class="player-panel" id="panel-1"><div class="pcolor blue"></div><div><span class="pname">Blue</span><span class="ptag" id="tag-1"></span></div><div class="ptokens" id="pt-1"></div></div>
+      <div class="player-panel" id="panel-3"><div class="pcolor green"></div><div><span class="pname">Green</span><span class="ptag" id="tag-3"></span></div><div class="ptokens" id="pt-3"></div></div>
+    </div>
+  </div>
+  <div class="bottom-hud">
+    <button class="hud-btn" id="btn-menu">← Menu</button>
+    <div class="turn-info" id="turn-label">—</div>
+    <div class="dice-area">
+      <div class="dice" id="dice">🎲</div>
+      <button class="roll-btn" id="btn-roll" disabled>Roll Dice</button>
+    </div>
+  </div>
+  <div class="msg-overlay hidden" id="msg-overlay">
+    <div class="msg-box">
+      <div id="msg-text"></div>
+      <button class="start-btn" id="msg-ok">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  CONSTANTS
+// ══════════════════════════════════════════
+const BS=520, CELLS=15, C=BS/CELLS;
+const PNAMES  =['Red','Blue','Green','Yellow'];
+const PCOLORS =['#e74c3c','#2980b9','#27ae60','#f39c12'];
+const PDARKS  =['#922b21','#1a5276','#1e8449','#b7770d'];
+
+const TRACK=[
+  [6,13],[6,12],[6,11],[6,10],[6,9],
+  [5,8],[4,8],[3,8],[2,8],[1,8],[0,8],
+  [0,7],[0,6],
+  [1,6],[2,6],[3,6],[4,6],[5,6],
+  [6,5],[6,4],[6,3],[6,2],[6,1],[6,0],
+  [7,0],[8,0],
+  [8,1],[8,2],[8,3],[8,4],[8,5],
+  [9,6],[10,6],[11,6],[12,6],[13,6],[14,6],
+  [14,7],[14,8],
+  [13,8],[12,8],[11,8],[10,8],[9,8],
+  [8,9],[8,10],[8,11],[8,12],[8,13],[8,14],
+  [7,14],[6,14],
+];
+const ENTRY=[0,13,26,39];
+const HOMECOL=[
+  [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],
+  [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
+  [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
+  [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]],
+];
+const YARD=[
+  [[2,11],[3,11],[2,12],[3,12]],
+  [[2,2],[3,2],[2,3],[3,3]],
+  [[11,2],[12,2],[11,3],[12,3]],
+  [[11,11],[12,11],[11,12],[12,12]],
+];
+const SAFE=new Set([0,8,13,21,26,34,39,47]);
+const cx=c=>c*C+C/2, cy=r=>r*C+C/2;
+
+// ══════════════════════════════════════════
+//  GAME STATE
+// ══════════════════════════════════════════
+let G=null;
+
+function newGame(mode,humans,total){
+  G={mode,humans,total,cur:0,phase:'roll',dice:null,rankings:[],over:false,
+    players:[0,1,2,3].map(pi=>({
+      pi, active:pi<total,
+      tokens:[0,1,2,3].map(ti=>({ti,state:'yard',trackPos:0,hcPos:0,hi:false})),
+      done:0,
+    }))
+  };
+  // advance cur to first active
+  while(!G.players[G.cur].active) G.cur=(G.cur+1)%4;
+}
+
+// In AI mode: only player 0 (Red) is human
+// In local mode: all players 0..humans-1 are human
+function isHuman(pi){
+  return G.mode==='local' ? pi<G.humans : pi===0;
+}
+
+function movable(pi,dv){
+  const list=[];
+  G.players[pi].tokens.forEach((t,ti)=>{
+    if(t.state==='done') return;
+    if(t.state==='yard'){if(dv===6)list.push(ti);return;}
+    if(t.state==='track'){
+      const steps=(t.trackPos-ENTRY[pi]+52)%52;
+      if(dv<=51-steps+6) list.push(ti); return;
+    }
+    if(t.state==='homecol'&&t.hcPos+dv<=6) list.push(ti);
+  });
+  return list;
+}
+
+function doMove(pi,ti,dv){
+  const t=G.players[pi].tokens[ti]; let evt=null;
+  if(t.state==='yard'&&dv===6){t.state='track';t.trackPos=ENTRY[pi];evt='enter';}
+  else if(t.state==='track'){
+    const steps=(t.trackPos-ENTRY[pi]+52)%52, ns=steps+dv;
+    if(ns>=51){
+      const hc=ns-51;
+      if(hc>=6){t.state='done';G.players[pi].done++;evt='finish';}
+      else{t.state='homecol';t.hcPos=hc;}
+    } else {t.trackPos=(ENTRY[pi]+ns)%52;evt=doCapture(pi,ti);}
+  } else if(t.state==='homecol'){
+    const np=t.hcPos+dv;
+    if(np>=6){t.state='done';G.players[pi].done++;evt='finish';}
+    else t.hcPos=np;
+  }
+  return evt;
+}
+
+function doCapture(pi,ti){
+  const t=G.players[pi].tokens[ti];
+  if(SAFE.has(t.trackPos)) return null;
+  let cap=false;
+  G.players.forEach((p,pj)=>{
+    if(pj===pi||!p.active) return;
+    p.tokens.forEach(ot=>{
+      if(ot.state==='track'&&ot.trackPos===t.trackPos){ot.state='yard';ot.trackPos=0;cap=true;}
+    });
+  });
+  return cap?'capture':null;
+}
+
+function nextTurn(){
+  let n=(G.cur+1)%4,s=0;
+  while(s++<4&&(!G.players[n].active||G.players[n].done===4)) n=(n+1)%4;
+  G.cur=n; G.phase='roll';
+}
+
+// ══════════════════════════════════════════
+//  AI LOGIC
+// ══════════════════════════════════════════
+function aiPick(pi,dv,mv){
+  if(mv.length===1) return mv[0];
+  let best=mv[0],bSc=-Infinity;
+  mv.forEach(ti=>{
+    const t=G.players[pi].tokens[ti]; let sc=0;
+    if(t.state==='yard') sc=10;
+    else if(t.state==='track'){
+      const steps=(t.trackPos-ENTRY[pi]+52)%52;
+      sc=steps+dv;
+      const np=(ENTRY[pi]+steps+dv)%52;
+      G.players.forEach((p,pj)=>{
+        if(pj===pi||!p.active) return;
+        p.tokens.forEach(ot=>{if(ot.state==='track'&&ot.trackPos===np&&!SAFE.has(np)) sc+=30;});
+      });
+      if(steps+dv>=51) sc+=20;
+    } else if(t.state==='homecol') sc=50+t.hcPos;
+    if(sc>bSc){bSc=sc;best=ti;}
+  });
+  return best;
+}
+
+// ══════════════════════════════════════════
+//  BOARD RENDERING
+// ══════════════════════════════════════════
+const canvas=document.getElementById('board');
+const ctx=canvas.getContext('2d');
+
+function render(){
+  ctx.clearRect(0,0,BS,BS);
+  ctx.fillStyle='#0f1a2e'; ctx.fillRect(0,0,BS,BS);
+  drawZones(); drawTrackCells(); drawSafeStars(); drawHomeColumns(); drawCenter();
+  if(G) drawTokens();
+}
+
+function drawZones(){
+  [[0,9,0],[0,0,1],[9,0,2],[9,9,3]].forEach(([c,r,pi])=>{
+    const col=PCOLORS[pi];
+    ctx.fillStyle=col+'44'; ctx.fillRect(c*C,r*C,C*6,C*6);
+    ctx.strokeStyle=col+'aa'; ctx.lineWidth=2; ctx.strokeRect(c*C+1,r*C+1,C*6-2,C*6-2);
+    const p=C*.72; ctx.fillStyle=col+'77';
+    rrect(c*C+p,r*C+p,C*6-p*2,C*6-p*2,10); ctx.fill();
+  });
+}
+function rrect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+}
+function isTC(c,r){return((c>=6&&c<=8)||(r>=6&&r<=8))&&!(c>=6&&c<=8&&r>=6&&r<=8);}
+function drawTrackCells(){
+  for(let r=0;r<15;r++) for(let c=0;c<15;c++){
+    if(isTC(c,r)){
+      ctx.fillStyle='#eaf0fb'; ctx.fillRect(c*C+.5,r*C+.5,C-1,C-1);
+      ctx.strokeStyle='#c0ccdd'; ctx.lineWidth=.5; ctx.strokeRect(c*C+.5,r*C+.5,C-1,C-1);
+    }
+  }
+}
+function drawSafeStars(){SAFE.forEach(i=>{const[c,r]=TRACK[i];star(cx(c),cy(r),6,'#f8e4b0');});}
+function star(x,y,r,col){
+  ctx.save();ctx.translate(x,y);ctx.fillStyle=col;ctx.beginPath();
+  for(let i=0;i<5;i++){
+    const a=(i*4*Math.PI)/5-Math.PI/2,ai=((i*4+2)*Math.PI)/5-Math.PI/2;
+    ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);ctx.lineTo(Math.cos(ai)*r*.45,Math.sin(ai)*r*.45);
+  }
+  ctx.closePath();ctx.fill();ctx.restore();
+}
+function drawHomeColumns(){
+  HOMECOL.forEach((col,pi)=>col.forEach(([c,r])=>{
+    ctx.fillStyle=PCOLORS[pi]+'bb'; ctx.fillRect(c*C+1,r*C+1,C-2,C-2);
+  }));
+}
+function drawCenter(){
+  const m=BS/2,h=C*1.5;
+  [[PCOLORS[0],[[m,m],[m-h,m+h],[m+h,m+h]]],
+   [PCOLORS[1],[[m,m],[m-h,m-h],[m-h,m+h]]],
+   [PCOLORS[2],[[m,m],[m-h,m-h],[m+h,m-h]]],
+   [PCOLORS[3],[[m,m],[m+h,m-h],[m+h,m+h]]],
+  ].forEach(([col,pts])=>{
+    ctx.fillStyle=col+'cc';ctx.beginPath();
+    pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+    ctx.closePath();ctx.fill();
+  });
+  ctx.fillStyle='#1e2a45';ctx.beginPath();ctx.arc(m,m,C*.72,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#eaf0fb';
+  ctx.font=`bold ${Math.round(C*.72)}px Fredoka One,sans-serif`;
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('★',m,m);
+}
+function txy(pi,t){
+  if(t.state==='yard'){const[c,r]=YARD[pi][t.ti];return[cx(c),cy(r)];}
+  if(t.state==='track'){const[c,r]=TRACK[t.trackPos];return[cx(c),cy(r)];}
+  if(t.state==='homecol'){const[c,r]=HOMECOL[pi][t.hcPos];return[cx(c),cy(r)];}
+  const o=[[-9,-9],[9,-9],[-9,9],[9,9]];return[BS/2+o[t.ti][0],BS/2+o[t.ti][1]];
+}
+function drawTokens(){
+  G.players.forEach((p,pi)=>{
+    if(!p.active) return;
+    p.tokens.forEach(t=>{
+      let[x,y]=txy(pi,t);
+      if(t.state==='track'||t.state==='homecol'){
+        let cnt=0,myI=0;
+        G.players.forEach((pp,pj)=>{
+          if(!pp.active) return;
+          pp.tokens.forEach((tt,tj)=>{
+            if(tt.state===t.state){
+              const[tx,ty]=txy(pj,tt),[ox,oy]=txy(pi,t);
+              if(Math.abs(tx-ox)<1&&Math.abs(ty-oy)<1){
+                if(pj===pi&&tj===t.ti) myI=cnt;
+                cnt++;
+              }
+            }
+          });
+        });
+        if(cnt>1){const o=[[-4,-4],[4,-4],[-4,4],[4,4]];x+=o[myI%4][0];y+=o[myI%4][1];}
+      }
+      const rad=C*.32;
+      ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fillStyle=PDARKS[pi];ctx.fill();
+      ctx.beginPath();ctx.arc(x,y,rad*.78,0,Math.PI*2);ctx.fillStyle=PCOLORS[pi];ctx.fill();
+      ctx.beginPath();ctx.arc(x,y,rad*.38,0,Math.PI*2);ctx.fillStyle=PDARKS[pi];ctx.fill();
+      ctx.fillStyle='#fff';
+      ctx.font=`bold ${Math.round(rad*.85)}px Nunito,sans-serif`;
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t.ti+1,x,y);
+      if(t.hi){
+        ctx.beginPath();ctx.arc(x,y,rad+3.5,0,Math.PI*2);
+        ctx.strokeStyle='#f39c12';ctx.lineWidth=2.5;ctx.stroke();
+      }
+    });
+  });
+}
+
+// ══════════════════════════════════════════
+//  DICE
+// ══════════════════════════════════════════
+const FACES=['⚀','⚁','⚂','⚃','⚄','⚅'];
+function rollDice(){return Math.floor(Math.random()*6)+1;}
+function animDice(val,cb){
+  const el=document.getElementById('dice');
+  el.classList.add('rolling');let n=0;
+  const iv=setInterval(()=>{
+    el.textContent=FACES[Math.floor(Math.random()*6)];
+    if(++n>=8){clearInterval(iv);el.textContent=FACES[val-1];el.classList.remove('rolling');cb&&cb();}
+  },60);
+}
+
+// ══════════════════════════════════════════
+//  TURN FLOW
+// ══════════════════════════════════════════
+function doRoll(){
+  if(!G||G.phase!=='roll') return;
+  document.getElementById('btn-roll').disabled=true;
+  const val=rollDice(); G.dice=val;
+  animDice(val,()=>{
+    const pi=G.cur, mv=movable(pi,val);
+    G.players[pi].tokens.forEach((t,ti)=>{t.hi=mv.includes(ti);});
+    render();
+    if(mv.length===0){
+      showMsg(`${PNAMES[pi]} rolled ${val}<br>No moves — skip!`,()=>{
+        G.players[pi].tokens.forEach(t=>t.hi=false);
+        nextTurn();updateHUD();updatePanels();render();afterTurn();
+      });
+      return;
+    }
+    G.phase='move';updateHUD();
+    if(!isHuman(pi)) setTimeout(()=>handleMove(pi,aiPick(pi,val,mv)),750);
+  });
+}
+
+function handleMove(pi,ti){
+  G.players[pi].tokens.forEach(t=>t.hi=false);
+  const evt=doMove(pi,ti,G.dice);
+  render();updatePanels();
+
+  if(G.players[pi].done===4){
+    G.rankings.push(pi);
+    const stillPlaying=[0,1,2,3].filter(i=>G.players[i].active&&G.players[i].done<4);
+    if(stillPlaying.length<=1){
+      if(stillPlaying.length===1) G.rankings.push(stillPlaying[0]);
+      G.over=true;
+      const board=G.rankings.map((r,i)=>`${['🥇','🥈','🥉','4️⃣'][i]} ${PNAMES[r]}${isHuman(r)?' (You)':' (AI)'}`).join('<br>');
+      showMsg(`🏆 ${PNAMES[pi]} Wins!<br><br>${board}`,()=>showScreen('screen-menu'));
+      return;
+    }
+    showMsg(`🎉 ${PNAMES[pi]} finished!<br>Rank #${G.rankings.length}`,()=>proceed(evt));
+    return;
+  }
+  if(evt==='capture'){
+    const who=isHuman(pi)?'You':'AI';
+    showMsg(`💥 ${PNAMES[pi]} captured a token!<br>Bonus roll!`,()=>proceed(evt));
+    return;
+  }
+  proceed(evt);
+}
+
+function proceed(evt){
+  const extra=G.dice===6||evt==='capture';
+  if(!extra) nextTurn(); else G.phase='roll';
+  updateHUD();updatePanels();render();afterTurn();
+}
+
+function afterTurn(){
+  if(G.over) return;
+  if(!isHuman(G.cur)) setTimeout(doRoll,700);
+  else document.getElementById('btn-roll').disabled=G.phase!=='roll';
+}
+
+// ══════════════════════════════════════════
+//  UI HELPERS
+// ══════════════════════════════════════════
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>{s.style.display='none';s.classList.remove('active');});
+  const el=document.getElementById(id);el.style.display='flex';el.classList.add('active');
+}
+function updateHUD(){
+  if(!G) return;
+  const pi=G.cur,tl=document.getElementById('turn-label');
+  const label=isHuman(pi)?`${PNAMES[pi]}'s Turn`:`${PNAMES[pi]} (AI) thinking...`;
+  tl.textContent=label; tl.style.color=PCOLORS[pi];
+  document.getElementById('btn-roll').disabled=G.phase!=='roll'||!isHuman(G.cur);
+}
+function updatePanels(){
+  if(!G) return;
+  [0,1,2,3].forEach(pi=>{
+    const panel=document.getElementById(`panel-${pi}`);
+    const p=G.players[pi];
+    panel.classList.toggle('active-panel',pi===G.cur&&p.active);
+    panel.classList.toggle('off',!p.active);
+    let tag='OFF';
+    if(p.active) tag=isHuman(pi)?'YOU':'AI';
+    document.getElementById(`tag-${pi}`).textContent=tag;
+    if(p.active){
+      const y=p.tokens.filter(t=>t.state==='yard').length;
+      const b=p.tokens.filter(t=>t.state==='track'||t.state==='homecol').length;
+      document.getElementById(`pt-${pi}`).textContent=`🏠${y} 🎯${b} 🏁${p.done}`;
+    } else {
+      document.getElementById(`pt-${pi}`).textContent='Not playing';
+    }
+  });
+}
+function showMsg(html,cb){
+  document.getElementById('msg-text').innerHTML=html;
+  document.getElementById('msg-overlay').classList.remove('hidden');
+  document.getElementById('msg-ok').onclick=()=>{
+    document.getElementById('msg-overlay').classList.add('hidden');
+    cb&&cb();
+  };
+}
+
+// Canvas click — human picks token
+canvas.addEventListener('click',e=>{
+  if(!G||G.phase!=='move'||!isHuman(G.cur)) return;
+  const rect=canvas.getBoundingClientRect();
+  const sx=canvas.width/rect.width,sy=canvas.height/rect.height;
+  const mx=(e.clientX-rect.left)*sx,my=(e.clientY-rect.top)*sy;
+  const pi=G.cur,mv=movable(pi,G.dice);
+  let clicked=-1;
+  G.players[pi].tokens.forEach(t=>{
+    if(!mv.includes(t.ti)) return;
+    const[tx,ty]=txy(pi,t);
+    if(Math.hypot(mx-tx,my-ty)<C*.55) clicked=t.ti;
+  });
+  if(clicked!==-1) handleMove(pi,clicked);
+});
+
+// ══════════════════════════════════════════
+//  MENU EVENTS
+// ══════════════════════════════════════════
+let selMode=null,selHumans=1,selTotal=2;
+
+document.querySelectorAll('.cat-tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('.cat-tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    document.querySelectorAll('.sub-panel').forEach(p=>p.classList.remove('visible'));
+    document.getElementById('panel-'+tab.dataset.cat).classList.add('visible');
+    document.querySelectorAll('.mode-card').forEach(c=>c.classList.remove('selected'));
+    document.getElementById('btn-start').disabled=true;
+    selMode=null;
+  });
+});
+
+document.querySelectorAll('.mode-card').forEach(card=>{
+  card.addEventListener('click',()=>{
+    document.querySelectorAll('.mode-card').forEach(c=>c.classList.remove('selected'));
+    card.classList.add('selected');
+    selMode=card.dataset.mode;
+    selHumans=parseInt(card.dataset.humans);
+    selTotal=parseInt(card.dataset.total);
+    document.getElementById('btn-start').disabled=false;
+  });
+});
+
+document.getElementById('btn-start').addEventListener('click',()=>{
+  if(!selMode) return;
+  newGame(selMode,selHumans,selTotal);
+  showScreen('screen-game');
+  updateHUD();updatePanels();render();
+  if(!isHuman(G.cur)) setTimeout(doRoll,800);
+  else document.getElementById('btn-roll').disabled=false;
+});
+
+document.getElementById('btn-menu').addEventListener('click',()=>showScreen('screen-menu'));
+document.getElementById('btn-roll').addEventListener('click',()=>{
+  if(!G||G.phase!=='roll'||!isHuman(G.cur)) return;
+  doRoll();
+});
+
+render();
+</script>
+</body>
+</html>
